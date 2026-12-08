@@ -2,11 +2,16 @@ import { resolve } from '$app/paths';
 import { fail, redirect } from '@sveltejs/kit';
 import { barcodeKind } from '$lib/catalogue';
 import type { BarcodeLookup, CatalogueRecord } from '$lib/catalogue';
+import { isUuid } from '$lib/operations';
 import { catalogueApi, CatalogueApiError } from '$lib/server/catalogue';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ fetch, url }) => {
-  const target = { order: null, stock: false };
+  const orderId = url.searchParams.get('order');
+  const target = {
+    order: isUuid(orderId) ? orderId : null,
+    stock: url.searchParams.get('target') === 'stock',
+  };
   const barcode = url.searchParams.get('barcode')?.trim() ?? '';
   if (!barcode) return { barcode, target };
   if (!barcodeKind(barcode))
@@ -28,6 +33,17 @@ export const load: PageServerLoad = async ({ fetch, url }) => {
     throw cause;
   }
   if (result.status === 'resolved') {
+    if (target.order) {
+      redirect(
+        303,
+        resolve(`/procurement/[id]?scanned=${result.product.id}#receive`, {
+          id: target.order,
+        }),
+      );
+    }
+    if (target.stock) {
+      redirect(303, resolve(`/inventory?product_id=${result.product.id}`));
+    }
     redirect(
       303,
       resolve('/catalogue/[resource]/[id]', {

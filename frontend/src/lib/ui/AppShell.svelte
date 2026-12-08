@@ -4,7 +4,9 @@
   import { page } from '$app/state';
   import {
     Barcode,
+    Boxes,
     ChevronRight,
+    ClipboardList,
     FlaskConical,
     LayoutGrid,
     LibraryBig,
@@ -65,6 +67,20 @@
       path: '/catalogue',
       icon: LibraryBig,
     },
+    {
+      label: 'Procurement',
+      short: 'Orders',
+      href: resolve('/procurement'),
+      path: '/procurement',
+      icon: ClipboardList,
+    },
+    {
+      label: 'Inventory',
+      short: 'Stock',
+      href: resolve('/inventory'),
+      path: '/inventory',
+      icon: Boxes,
+    },
   ];
   const scan = {
     label: 'Scan barcode',
@@ -87,8 +103,22 @@
       : (materials.find((item) => route.startsWith(item.path)) ??
           (route === showcase.path ? showcase : overview)),
   );
-  const subsection = $derived(
+  const catalogueLabel = $derived(
     resources[page.params.resource as Resource]?.label,
+  );
+  const subsection = $derived(
+    catalogueLabel ??
+      (
+        {
+          '/procurement/new': 'New order',
+          '/procurement/expenditure': 'Expenditure',
+          '/procurement/[id]': 'Order details',
+          '/inventory/locations': 'Storage locations',
+          '/inventory/movements': 'Movement history',
+          '/inventory/register': 'Register stock',
+          '/inventory/move': 'Move stock',
+        } as Record<string, string>
+      )[route],
   );
 </script>
 
@@ -188,5 +218,7 @@
     {@render navLink(overview, true)}
     {@render navLink(materials[0], true)}
     {@render navLink(scan, true)}
+    {@render navLink(materials[1], true)}
+    {@render navLink(materials[2], true)}
   </nav>
 </div>
