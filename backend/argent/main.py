@@ -6,6 +6,7 @@ from fastapi import FastAPI
 
 from argent.api.catalogue import router as catalogue_router
 from argent.api.health import health_router
+from argent.api.operations import inventory, procurement
 from argent.config import Settings
 from argent.integrations.postgres import create_database_engine, postgres_is_ready
 from argent.logging import configure_logging
@@ -28,4 +29,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.barcode_upcitemdb_enabled = settings.barcode_upcitemdb_enabled
     app.include_router(health_router(partial(postgres_is_ready, engine)))
     app.include_router(catalogue_router)
+    app.include_router(procurement)
+    app.include_router(inventory)
     return app

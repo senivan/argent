@@ -1,7 +1,7 @@
 from collections.abc import Sequence
 from uuid import NAMESPACE_URL, UUID, uuid5
 
-from sqlalchemy import func, or_, select
+from sqlalchemy import exists, func, or_, select
 from sqlalchemy.orm import InstrumentedAttribute, Session
 from sqlalchemy.sql.elements import ColumnElement
 
@@ -26,6 +26,7 @@ from argent.integrations.catalogue import (
     ProductIdentifier,
     SupplierProduct,
 )
+from argent.integrations.inventory import InventoryLot, PurchaseOrderItem
 from argent.integrations.postgres import Base
 
 
@@ -89,6 +90,20 @@ class Catalogue:
 
     def save_product(self, payload: ProductInput, product_id: UUID | None = None) -> Product:
         product = self._lock_product(product_id) if product_id else Product()
+        if product_id and (product.unit, product.tracking_policy) != (
+            payload.unit,
+            payload.tracking_policy,
+        ):
+            referenced = self.session.scalar(
+                select(
+                    exists().where(PurchaseOrderItem.product_id == product_id)
+                    | exists().where(InventoryLot.product_id == product_id)
+                )
+            )
+            if referenced:
+                raise CatalogueConflict(
+                    "Unit and tracking policy are fixed once a product has an order or lot."
+                )
         if product_id and product.manufacturer_id != payload.manufacturer_id:
             if any(item.kind == IdentifierType.MANUFACTURER_SKU for item in product.identifiers):
                 raise CatalogueConflict(
