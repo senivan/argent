@@ -12,6 +12,7 @@ class Settings(BaseSettings):
     db_name: str = "argent"
     db_user: str = "argent"
     db_password: SecretStr
+    barcode_upcitemdb_enabled: bool = False
 
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = "INFO"
 
