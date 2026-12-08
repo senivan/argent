@@ -1,0 +1,73 @@
+x-backend: &backend
+  build: ./backend
+  environment:
+    ARGENT_DB_HOST: db
+    ARGENT_DB_PORT: "5432"
+    ARGENT_DB_NAME: ${ARGENT_DB_NAME:-argent}
+    ARGENT_DB_USER: ${ARGENT_DB_USER:-argent}
+    ARGENT_DB_PASSWORD: ${ARGENT_DB_PASSWORD:?Set ARGENT_DB_PASSWORD in .env}
+    ARGENT_LOG_LEVEL: ${ARGENT_LOG_LEVEL:-INFO}
+
+services:
+  db:
+    image: postgres:17-bookworm
+    environment:
+      POSTGRES_DB: ${ARGENT_DB_NAME:-argent}
+      POSTGRES_USER: ${ARGENT_DB_USER:-argent}
+      POSTGRES_PASSWORD: ${ARGENT_DB_PASSWORD:?Set ARGENT_DB_PASSWORD in .env}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+
+  migrate:
+    <<: *backend
+    command: ["alembic", "upgrade", "head"]
+    depends_on:
+      db:
+        condition: service_healthy
+
+  backend:
+    <<: *backend
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    ports:
+      - "127.0.0.1:${ARGENT_API_PORT:-8000}:8000"
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/ready', timeout=3).close()"
+      interval: 5s
+      timeout: 4s
+      retries: 10
+
+  frontend:
+    build: ./frontend
+    environment:
+      ARGENT_API_BASE_URL: http://backend:8000
+      ORIGIN: ${ORIGIN:-http://127.0.0.1:${ARGENT_WEB_PORT:-5173}}
+    depends_on:
+      backend:
+        condition: service_started
+    ports:
+      - "127.0.0.1:${ARGENT_WEB_PORT:-5173}:3000"
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3000/', { signal: AbortSignal.timeout(3000) }).then(r => { if (!r.ok) process.exitCode = 1; }).catch(() => { process.exitCode = 1; });"
+      interval: 5s
+      timeout: 4s
+      retries: 10
+
+volumes:
+  postgres_data:
