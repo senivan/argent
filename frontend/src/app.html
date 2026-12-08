@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <script>
+      {
+        let theme;
+        try {
+          theme = localStorage.getItem('argent-theme');
+        } catch {
+          // Storage can be blocked by browser settings.
+        }
+        if (theme !== 'archive' && theme !== 'instrument') {
+          theme = matchMedia('(prefers-color-scheme: dark)').matches
+            ? 'instrument'
+            : 'archive';
+        }
+        document.documentElement.dataset.theme = theme;
+      }
+    </script>
+    %sveltekit.head%
+  </head>
+  <body>
+    <div style="display: contents">%sveltekit.body%</div>
+  </body>
+</html>

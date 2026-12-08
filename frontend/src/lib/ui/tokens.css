@@ -1,0 +1,93 @@
+:root {
+  --s1: 0.25rem;
+  --s2: 0.5rem;
+  --s3: 0.75rem;
+  --s4: 1rem;
+  --s6: 1.5rem;
+  --s8: 2rem;
+  --s12: 3rem;
+  --s16: 4rem;
+  --radius: 0.25rem;
+  --overlay-radius: 0.5rem;
+  --sans: 'IBM Plex Sans', system-ui, sans-serif;
+  --mono: 'IBM Plex Mono', ui-monospace, monospace;
+  --serif: 'IBM Plex Serif', Georgia, serif;
+  --row-height: 2.75rem;
+  --header-height: 3.25rem;
+  --mobile-nav-height: 3.75rem;
+  --video-bg: #141615;
+}
+
+@layer themes {
+  :root {
+    color-scheme: light;
+    --canvas: #f4f3ef;
+    --surface: #fafaf7;
+    --surface-raised: #ffffff;
+    --border: #d6d7d1;
+    --border-control: #787d76;
+    --text: #202220;
+    --text-secondary: #60645f;
+    --accent: #647f70;
+    --action-bg: #486653;
+    --action-fg: #ffffff;
+    --focus: #486653;
+    --success: #356347;
+    --warning: #80591f;
+    --danger: #a23f3b;
+    --info: #405f77;
+    --accent-text: #365540;
+    --action-hover: #3e5948;
+    --action-pressed: #344d3e;
+    --hover: #eaece5;
+    --pressed: #e2e6de;
+    --selected: #e5ebe3;
+    --disabled: #e9eae5;
+    --disabled-text: #5e625d;
+    --danger-bg: #f5e6e3;
+    --danger-action: #a23f3b;
+    --danger-hover: #87332f;
+    --danger-fg: #ffffff;
+    --success-bg: #e7eee5;
+    --warning-bg: #f4ebdb;
+    --info-bg: #e7edf0;
+    --scrim: rgb(20 22 21 / 48%);
+    --overlay-shadow: 0 0.75rem 2rem rgb(20 22 21 / 16%);
+  }
+
+  :root[data-theme='instrument'] {
+    color-scheme: dark;
+    --canvas: #141615;
+    --surface: #1b1e1c;
+    --surface-raised: #252825;
+    --border: #343833;
+    --border-control: #777e76;
+    --text: #e4e5df;
+    --text-secondary: #999f98;
+    --accent: #8bad98;
+    --action-bg: #8bad98;
+    --action-fg: #141615;
+    --focus: #8bad98;
+    --success: #9bc3a5;
+    --warning: #e0b979;
+    --danger: #f0a29a;
+    --info: #a5bed4;
+    --accent-text: #a1bfae;
+    --action-hover: #a2beaa;
+    --action-pressed: #b5cbbd;
+    --hover: #252a26;
+    --pressed: #2c322d;
+    --selected: #27352c;
+    --disabled: #2b302c;
+    --disabled-text: #a0a79f;
+    --danger-bg: #3b2826;
+    --danger-action: #f0a29a;
+    --danger-hover: #f7b9b1;
+    --danger-fg: #141615;
+    --success-bg: #25362c;
+    --warning-bg: #382e20;
+    --info-bg: #28343c;
+    --scrim: rgb(0 0 0 / 60%);
+    --overlay-shadow: 0 0.75rem 2rem rgb(0 0 0 / 36%);
+  }
+}
