@@ -3,12 +3,16 @@
   import { resolve } from '$app/paths';
   import { page } from '$app/state';
   import {
+    Barcode,
+    ChevronRight,
     FlaskConical,
     LayoutGrid,
+    LibraryBig,
     PanelLeftClose,
     PanelLeftOpen,
   } from '@lucide/svelte';
   import { onMount, type Snippet } from 'svelte';
+  import { resources, type Resource } from '$lib/catalogue';
   import Button from './Button.svelte';
   import { applyTheme, readTheme, saveTheme, type Theme } from './theme';
 
@@ -53,6 +57,22 @@
     path: '/',
     icon: LayoutGrid,
   };
+  const materials = [
+    {
+      label: 'Catalogue',
+      short: 'Catalogue',
+      href: resolve('/catalogue/[resource]', { resource: 'products' }),
+      path: '/catalogue',
+      icon: LibraryBig,
+    },
+  ];
+  const scan = {
+    label: 'Scan barcode',
+    short: 'Scan',
+    href: resolve('/catalogue/scan'),
+    path: '/catalogue/scan',
+    icon: Barcode,
+  };
   const showcase = {
     label: 'Component showcase',
     short: 'Showcase',
@@ -61,7 +81,15 @@
     icon: FlaskConical,
   };
   const route = $derived(page.route.id ?? '');
-  const section = $derived(route === showcase.path ? showcase : overview);
+  const section = $derived(
+    route === scan.path
+      ? scan
+      : (materials.find((item) => route.startsWith(item.path)) ??
+          (route === showcase.path ? showcase : overview)),
+  );
+  const subsection = $derived(
+    resources[page.params.resource as Resource]?.label,
+  );
 </script>
 
 {#snippet navLink(item: typeof overview, mobile = false)}
@@ -76,6 +104,7 @@
       : undefined}
     aria-label={item.label}
     title={item.label}
+    class:scan-link={item === scan}
   >
     <Icon size={mobile ? 20 : 18} aria-hidden="true" />
     <span>{mobile ? item.short : item.label}</span>
@@ -94,7 +123,14 @@
         <span class="nav-caption">Workspace</span>
         {@render navLink(overview)}
       </div>
+      <div class="nav-group">
+        <span class="nav-caption">Materials</span>
+        {#each materials as item (item.path)}
+          {@render navLink(item)}
+        {/each}
+      </div>
       <div class="nav-group nav-tools">
+        {@render navLink(scan)}
         {#if dev}{@render navLink(showcase)}{/if}
       </div>
     </nav>
@@ -122,7 +158,17 @@
       >
       <nav class="breadcrumbs" aria-label="Breadcrumb">
         <ol>
-          <li><span aria-current="location">{section.label}</span></li>
+          {#if subsection}
+            <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- section links are resolved at definition -->
+            <li><a href={section.href}>{section.label}</a></li>
+            <li>
+              <ChevronRight size={14} aria-hidden="true" /><span
+                aria-current="location">{subsection}</span
+              >
+            </li>
+          {:else}
+            <li><span aria-current="location">{section.label}</span></li>
+          {/if}
         </ol>
       </nav>
     </div>
@@ -140,5 +186,7 @@
   </main>
   <nav class="mobile-nav" aria-label="Main navigation">
     {@render navLink(overview, true)}
+    {@render navLink(materials[0], true)}
+    {@render navLink(scan, true)}
   </nav>
 </div>
