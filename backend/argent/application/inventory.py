@@ -14,6 +14,7 @@ from argent.application.catalogue import (
     CatalogueInvalid,
     CatalogueNotFound,
 )
+from argent.application.chemical_stock import adjust_bound_container, check_package_unit
 from argent.application.film_instances import add_lot_rolls
 from argent.application.inventory_schemas import (
     BalanceRead,
@@ -29,6 +30,7 @@ from argent.domain.catalogue import FilmFormat, TrackingPolicy
 from argent.domain.film import RollState
 from argent.domain.inventory import MovementType
 from argent.integrations.catalogue import FilmProduct, Product
+from argent.integrations.chemistry import ChemicalProduct
 from argent.integrations.film import ContainerOccupancy, Equipment, FilmRoll
 from argent.integrations.inventory import (
     InventoryLot,
@@ -104,6 +106,7 @@ class Inventory:
         if product.tracking_policy == TrackingPolicy.NON_INVENTORIED:
             raise CatalogueInvalid("This product is not tracked in inventory.")
         check_unit(payload.quantity, payload.unit, product.unit, product.tracking_policy)
+        check_package_unit(self.session, product.id, product.unit, payload.quantity)
         destination = self.lock_locations({payload.destination_id})[payload.destination_id]
         self.check_destination(destination)
 
@@ -157,15 +160,33 @@ class Inventory:
         if previous := self._previous(payload.request_id, digest):
             return self.movement(previous.id)
 
+        movement = self.record_stock_change(
+            lot, payload, "stock_movement", payload.request_id, digest
+        )
+        self.session.commit()
+        return self.movement(movement.id)
+
+    def record_stock_change(
+        self,
+        lot: InventoryLot,
+        payload: MovementCreate,
+        operation_type: str,
+        operation_id: UUID,
+        digest: str | None = None,
+    ) -> InventoryMovement:
+        """Record a validated change inside the caller's product-locked transaction."""
         if lot.tracking_policy == TrackingPolicy.INDIVIDUAL:
             raise CatalogueConflict("This stock is pending individual instance registration.")
         check_unit(payload.quantity, payload.unit, lot.unit, lot.tracking_policy)
+        check_package_unit(self.session, lot.product_id, lot.unit, payload.quantity)
         source_id, destination_id = payload.source_id, payload.destination_id
         if not _valid_direction(payload.kind, source_id, destination_id):
             raise CatalogueInvalid(
                 "The selected movement has invalid source and destination locations."
             )
         self._check_stock(lot, payload.quantity, source_id, destination_id)
+
+        adjust_bound_container(self.session, lot, payload.quantity, source_id, destination_id)
 
         movement = InventoryMovement(
             product_id=lot.product_id,
@@ -176,17 +197,16 @@ class Inventory:
             destination_id=destination_id,
             kind=payload.kind,
             occurred_at=datetime.now(UTC),
-            operation_type="stock_movement",
-            operation_id=payload.request_id,
+            operation_type=operation_type,
+            operation_id=operation_id,
             reason=payload.reason,
             notes=payload.notes,
             actor=payload.actor,
-            request_id=payload.request_id,
+            request_id=payload.request_id if digest is not None else None,
             request_digest=digest,
         )
         self.session.add(movement)
-        self.session.commit()
-        return self.movement(movement.id)
+        return movement
 
     def reverse(self, movement_id: UUID, payload: ReversalCreate) -> MovementRead:
         original = self.catalogue.get(InventoryMovement, movement_id)
@@ -194,6 +214,24 @@ class Inventory:
         digest = request_digest("reversal", payload, movement_id)
         if previous := self._previous(payload.request_id, digest):
             return self.movement(previous.id)
+        if original.operation_type == "chemistry_unpack":
+            raise CatalogueConflict(
+                "Reverse this package registration as one operation in Chemistry."
+            )
+        reversal = self.record_reversal(original, payload, "reversal", original.id, digest)
+        self.session.commit()
+        return self.movement(reversal.id)
+
+    def record_reversal(
+        self,
+        original: InventoryMovement,
+        payload: ReversalCreate,
+        operation_type: str,
+        operation_id: UUID,
+        digest: str | None = None,
+    ) -> InventoryMovement:
+        """Append the inverse of a movement inside the caller's product-locked transaction."""
+        movement_id = original.id
         if original.kind == MovementType.REVERSAL or self.session.scalar(
             sa.select(InventoryMovement.id).where(InventoryMovement.reverses_id == movement_id)
         ):
@@ -205,6 +243,9 @@ class Inventory:
         if self.session.scalar(sa.select(Equipment.id).where(Equipment.lot_id == lot.id).limit(1)):
             raise CatalogueConflict("This lot has individually registered equipment.")
         self._check_stock(lot, original.quantity, original.destination_id, original.source_id)
+        adjust_bound_container(
+            self.session, lot, original.quantity, original.destination_id, original.source_id
+        )
         reversal = InventoryMovement(
             product_id=original.product_id,
             lot_id=lot.id,
@@ -214,18 +255,17 @@ class Inventory:
             destination_id=original.source_id,
             kind=MovementType.REVERSAL,
             occurred_at=datetime.now(UTC),
-            operation_type="reversal",
-            operation_id=original.id,
+            operation_type=operation_type,
+            operation_id=operation_id,
             reason=payload.reason,
             notes=payload.notes,
             actor=payload.actor,
-            request_id=payload.request_id,
+            request_id=payload.request_id if digest is not None else None,
             request_digest=digest,
             reverses_id=original.id,
         )
         self.session.add(reversal)
-        self.session.commit()
-        return self.movement(reversal.id)
+        return reversal
 
     def _previous(self, request_id: UUID, digest: str) -> InventoryMovement | None:
         existing = self.session.scalar(
@@ -264,7 +304,14 @@ class Inventory:
                 )
 
     def balances(
-        self, product_id: UUID | None, location_id: UUID | None, limit: int, offset: int
+        self,
+        product_id: UUID | None,
+        location_id: UUID | None,
+        limit: int,
+        offset: int,
+        *,
+        lot_id: UUID | None = None,
+        chemistry_only: bool = False,
     ) -> tuple[list[BalanceRead], int]:
         materialized = sa.select(FilmRoll.id).where(FilmRoll.lot_id == stock_balances.c.lot_id)
         registered_equipment = (
@@ -319,6 +366,12 @@ class Inventory:
             statement = statement.where(projection.c.product_id == product_id)
         if location_id is not None:
             statement = statement.where(projection.c.location_id == location_id)
+        if lot_id is not None:
+            statement = statement.where(projection.c.lot_id == lot_id)
+        if chemistry_only:
+            statement = statement.join(
+                ChemicalProduct, ChemicalProduct.product_id == InventoryLot.product_id
+            )
         rows, total = self._page(
             statement, [Product.name, InventoryLot.id, StorageLocation.code], limit, offset
         )

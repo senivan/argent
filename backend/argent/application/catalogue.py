@@ -26,6 +26,7 @@ from argent.integrations.catalogue import (
     ProductIdentifier,
     SupplierProduct,
 )
+from argent.integrations.chemistry import ChemicalProduct
 from argent.integrations.film import FilmRoll
 from argent.integrations.inventory import InventoryLot, PurchaseOrderItem
 from argent.integrations.postgres import Base
@@ -102,6 +103,10 @@ class Catalogue:
                 payload.unit,
                 payload.tracking_policy,
             )
+            if self.session.get(ChemicalProduct, product_id) and (unit_changed or payload.film):
+                raise CatalogueConflict(
+                    "Retain the unit and tracking policy of the chemistry specification."
+                )
             if unit_changed or packaging_changed:
                 referenced = self.session.scalar(
                     select(

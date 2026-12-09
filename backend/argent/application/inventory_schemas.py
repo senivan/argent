@@ -120,6 +120,7 @@ class ReceiptCreate(RequestIdentity):
 
 class ReceiptLineRead(CatalogueSchema):
     film_roll_count: int = 0
+    chemical_stock: bool = False
     id: UUID
     order_item_id: UUID
     received_quantity: Decimal

@@ -12,6 +12,7 @@ from argent.application.catalogue import (
     CatalogueInvalid,
     CatalogueNotFound,
 )
+from argent.application.chemical_stock import check_package_unit
 from argent.application.film_instances import add_lot_rolls
 from argent.application.inventory import Inventory, check_unit, lock_products, request_digest
 from argent.application.inventory_schemas import (
@@ -27,6 +28,7 @@ from argent.application.inventory_schemas import (
 from argent.domain.catalogue import TrackingPolicy
 from argent.domain.inventory import MovementType, OrderStatus, PaymentStatus
 from argent.integrations.catalogue import Product, ProductCategory, Supplier
+from argent.integrations.chemistry import ChemicalProduct
 from argent.integrations.film import FilmRoll
 from argent.integrations.inventory import (
     GoodsReceipt,
@@ -182,6 +184,8 @@ class Procurement:
                 raise CatalogueInvalid("A receipt item does not belong to this purchase order.")
             check_unit(entry.received_quantity, entry.unit, item.unit, item.tracking_policy)
             check_unit(entry.accepted_quantity, entry.unit, item.unit, item.tracking_policy)
+            check_package_unit(self.session, item.product_id, item.unit, entry.received_quantity)
+            check_package_unit(self.session, item.product_id, item.unit, entry.accepted_quantity)
             if entry.received_quantity > remaining[item.id]:
                 raise CatalogueConflict("Receipt quantity exceeds the outstanding order quantity.")
             remaining[item.id] -= entry.received_quantity
@@ -336,6 +340,13 @@ class Procurement:
                 .group_by(FilmRoll.lot_id)
             ).all()
         )
+        chemical_lots = set(
+            self.session.scalars(
+                sa.select(InventoryLot.id)
+                .join(ChemicalProduct, ChemicalProduct.product_id == InventoryLot.product_id)
+                .where(InventoryLot.id.in_(lots.values()))
+            )
+        )
         return ReceiptRead(
             id=receipt.id,
             order_id=receipt.order_id,
@@ -347,10 +358,11 @@ class Procurement:
                 ReceiptLineRead(
                     lot_id=lots.get(item.id),
                     film_roll_count=roll_counts.get(lots.get(item.id), 0),
+                    chemical_stock=lots.get(item.id) in chemical_lots,
                     **{
                         field: getattr(item, field)
                         for field in ReceiptLineRead.model_fields
-                        if field not in ("lot_id", "film_roll_count")
+                        if field not in ("lot_id", "film_roll_count", "chemical_stock")
                     },
                 )
                 for item in receipt.items
