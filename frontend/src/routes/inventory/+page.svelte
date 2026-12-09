@@ -75,6 +75,18 @@
   </div>
   <div class="inline-actions">
     <a href={resolve(`/inventory/movements?lot_id=${row.id}`)}>Lot history</a>
+    {#if row.tracking_policy === 'individual' && row.roll_film && !row.pending_individual}
+      <a href={resolve(`/film?lot_id=${row.id}`)}>View physical rolls</a>
+    {:else if row.pending_individual && row.roll_film}
+      <a href={resolve(`/film?lot_id=${row.id}`)}>Review film lot</a>
+    {:else if row.pending_individual}
+      <a
+        href={resolve(
+          `/film/lab/[section]?lot_id=${row.id}&product_id=${row.product_id}`,
+          { section: 'equipment' },
+        )}>Register equipment</a
+      >
+    {/if}
     {#if row.tracking_policy === 'quantity_based'}
       <a
         href={resolve(
@@ -102,11 +114,11 @@
       {:else if key === 'location'}<span class="technical"
           >{row.location_code}</span
         ><br />{row.location_name}
-      {:else if key === 'existing'}{decimal(row.quantity)} {row.unit}
+      {:else if key === 'existing'}{decimal(row.quantity)} {row.balance_unit}
       {:else if key === 'available'}
         {decimal(row.available_quantity)}
-        {row.unit}
-        {#if row.tracking_policy === 'individual'}<div class="muted">
+        {row.balance_unit}
+        {#if row.pending_individual}<div class="muted">
             Pending instance registration
           </div>{/if}
       {:else}{@render stockCost(row)}{/if}
@@ -117,12 +129,13 @@
         <span>{row.location_code} · {row.location_name}</span>
       </div>
       <div class="record-meta">
-        {#if row.tracking_policy === 'individual'}<span
+        {#if row.pending_individual}<span
             >{decimal(row.quantity)}
             {row.unit} pending instance registration</span
           >
         {:else}<span
-            >{decimal(row.available_quantity)} {row.unit} available</span
+            >{decimal(row.available_quantity)}
+            {row.balance_unit} available</span
           >{/if}
         <span>Acquisition cost {@render stockCost(row)}</span>
       </div>

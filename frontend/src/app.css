@@ -770,7 +770,7 @@ label:has(> input:is([type='checkbox'], [type='radio'])) {
     inset: auto 0 0;
     z-index: 3;
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(6, minmax(0, 1fr));
     min-height: var(--mobile-nav-height);
     gap: var(--s1);
     padding: var(--s1) max(var(--s1), env(safe-area-inset-right))
@@ -874,5 +874,25 @@ label:has(> input:is([type='checkbox'], [type='radio'])) {
     scroll-padding-block-end: calc(
       var(--mobile-nav-height) + env(safe-area-inset-bottom)
     );
+  }
+}
+
+.film-slots {
+  padding: 0;
+  list-style: none;
+}
+.film-slots li {
+  display: grid;
+  gap: var(--s1);
+  border: 1px solid var(--border);
+  padding: var(--s2);
+  min-width: 0;
+}
+.catalogue details > form {
+  margin-block-start: var(--s2);
+}
+@media (max-width: 47.999rem) {
+  .mobile-nav a {
+    padding-inline: 0;
   }
 }

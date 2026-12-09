@@ -7,6 +7,7 @@
     Boxes,
     ChevronRight,
     ClipboardList,
+    Film,
     FlaskConical,
     LayoutGrid,
     LibraryBig,
@@ -82,6 +83,13 @@
       icon: Boxes,
     },
   ];
+  const film = {
+    label: 'Film laboratory',
+    short: 'Film',
+    href: resolve('/film'),
+    path: '/film',
+    icon: Film,
+  };
   const scan = {
     label: 'Scan barcode',
     short: 'Scan',
@@ -101,7 +109,11 @@
     route === scan.path
       ? scan
       : (materials.find((item) => route.startsWith(item.path)) ??
-          (route === showcase.path ? showcase : overview)),
+          (route.startsWith(film.path)
+            ? film
+            : route === showcase.path
+              ? showcase
+              : overview)),
   );
   const catalogueLabel = $derived(
     resources[page.params.resource as Resource]?.label,
@@ -158,6 +170,10 @@
         {#each materials as item (item.path)}
           {@render navLink(item)}
         {/each}
+      </div>
+      <div class="nav-group">
+        <span class="nav-caption">Photography</span>
+        {@render navLink(film)}
       </div>
       <div class="nav-group nav-tools">
         {@render navLink(scan)}
@@ -220,5 +236,6 @@
     {@render navLink(scan, true)}
     {@render navLink(materials[1], true)}
     {@render navLink(materials[2], true)}
+    {@render navLink(film, true)}
   </nav>
 </div>

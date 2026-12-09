@@ -333,6 +333,24 @@
                 >{/if}
             </div>
             {#if item.lot_id}
+              {#if item.film_roll_count}
+                <a
+                  class="ui-button"
+                  data-variant="secondary"
+                  href={resolve(`/film?lot_id=${item.lot_id}`)}
+                  >Place {item.film_roll_count} physical rolls</a
+                >
+              {:else if order.items.find((line) => line.id === item.order_item_id)?.tracking_policy === 'individual'}
+                {@const line = order.items.find(
+                  (entry) => entry.id === item.order_item_id,
+                )}
+                {#if line}<a
+                    href={resolve(
+                      `/film/lab/[section]?lot_id=${item.lot_id}&product_id=${line.product_id}`,
+                      { section: 'equipment' },
+                    )}>Register equipment from this lot</a
+                  >{/if}
+              {/if}
               <a href={resolve(`/inventory/movements?lot_id=${item.lot_id}`)}
                 >View lot movements</a
               >

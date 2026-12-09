@@ -132,6 +132,31 @@
   </div>
 
   <section class="catalogue-panel">
+    <SectionHeader title="Film laboratory" />
+    <dl class="detail-fields">
+      <div>
+        <dt><a href={resolve('/film?view=queue')}>Exposed-film queue</a></dt>
+        <dd class="technical">{data.film.queued ?? 'Unavailable'}</dd>
+      </div>
+      <div>
+        <dt>
+          <a href={resolve('/film/lab/[section]', { section: 'cameras' })}
+            >Cameras loaded</a
+          >
+        </dt>
+        <dd class="technical">{data.film.loaded ?? 'Unavailable'}</dd>
+      </div>
+      <div>
+        <dt>
+          <a href={resolve('/film?available=true')}>Unexposed rolls available</a
+          >
+        </dt>
+        <dd class="technical">{data.film.available ?? 'Unavailable'}</dd>
+      </div>
+    </dl>
+  </section>
+
+  <section class="catalogue-panel">
     <SectionHeader title="Service health">
       {#snippet actions()}<a href={resolve('/')} data-sveltekit-reload
           >Refresh overview</a

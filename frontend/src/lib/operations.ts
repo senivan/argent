@@ -83,6 +83,7 @@ export type Receipt = {
   items: Array<{
     id: string;
     lot_id: string | null;
+    film_roll_count: number;
     order_item_id: string;
     received_quantity: string;
     accepted_quantity: string;
@@ -116,6 +117,9 @@ export type Lot = {
 };
 
 export type Balance = Lot & {
+  balance_unit: string;
+  pending_individual: boolean;
+  roll_film: boolean;
   location_id: string;
   location_code: string;
   location_name: string;

@@ -8,9 +8,12 @@ import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ fetch, url }) => {
   const orderId = url.searchParams.get('order');
+  const camera = url.searchParams.get('camera');
   const target = {
     order: isUuid(orderId) ? orderId : null,
     stock: url.searchParams.get('target') === 'stock',
+    film: url.searchParams.get('target') === 'film',
+    camera: isUuid(camera) ? camera : null,
   };
   const barcode = url.searchParams.get('barcode')?.trim() ?? '';
   if (!barcode) return { barcode, target };
@@ -25,7 +28,7 @@ export const load: PageServerLoad = async ({ fetch, url }) => {
   try {
     result = await catalogueApi<BarcodeLookup>(
       fetch,
-      `barcodes/${barcode}?suggest=${!target.order && !target.stock}`,
+      `barcodes/${barcode}?suggest=${!target.order && !target.stock && !target.film}`,
     );
   } catch (cause) {
     if (cause instanceof CatalogueApiError)
@@ -43,6 +46,15 @@ export const load: PageServerLoad = async ({ fetch, url }) => {
     }
     if (target.stock) {
       redirect(303, resolve(`/inventory?product_id=${result.product.id}`));
+    }
+    if (target.film) {
+      const query = new URLSearchParams({
+        product_id: result.product.id,
+        ...(target.camera
+          ? { available: 'true', load_camera: target.camera }
+          : {}),
+      });
+      redirect(303, resolve(`/film?${query}`));
     }
     redirect(
       303,

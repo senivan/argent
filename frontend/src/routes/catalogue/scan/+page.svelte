@@ -230,6 +230,13 @@
       <input type="hidden" name="order" value={data.target.order} />
     {:else if data.target.stock}
       <input type="hidden" name="target" value="stock" />
+    {:else if data.target.film}
+      <input type="hidden" name="target" value="film" />
+      {#if data.target.camera}<input
+          type="hidden"
+          name="camera"
+          value={data.target.camera}
+        />{/if}
     {/if}
     <label>
       <span>Enter barcode manually</span>
