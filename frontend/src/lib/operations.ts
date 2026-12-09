@@ -118,6 +118,7 @@ export type Lot = {
 };
 
 export type Balance = Lot & {
+  prepared_solution: boolean;
   balance_unit: string;
   pending_individual: boolean;
   roll_film: boolean;

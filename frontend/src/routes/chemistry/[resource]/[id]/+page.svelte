@@ -616,6 +616,13 @@
   {/if}
 {:else}
   {@const lot = data.lot}
+  {#if lot.prepared_solution}
+    <a
+      class="ui-button"
+      href={resolve('/chemistry/solutions/[id]', { id: lot.id })}
+      >Open preparation and usage history</a
+    >
+  {/if}
   <DetailFields
     fields={[
       { label: 'Lot reference', value: lot.id, technical: true },
@@ -682,13 +689,15 @@
             {row.balance_unit}
           </p>
         </div>
-        <a
-          class="ui-button"
-          data-variant="secondary"
-          href={resolve(
-            `/inventory/move?lot_id=${lot.id}&source_id=${row.location_id}`,
-          )}>Transfer, consume or adjust</a
-        >
+        {#if !lot.prepared_solution}
+          <a
+            class="ui-button"
+            data-variant="secondary"
+            href={resolve(
+              `/inventory/move?lot_id=${lot.id}&source_id=${row.location_id}`,
+            )}>Transfer, consume or adjust</a
+          >
+        {/if}
       </li>
     {:else}<li>No remaining stock.</li>{/each}
   </ul>
@@ -795,7 +804,7 @@
     </details>
   {/if}
 
-  {#if !lot.unpack_reversed}
+  {#if !lot.unpack_reversed && !lot.prepared_solution}
     <details
       class="catalogue-panel"
       open={form?.values?.operation === 'metadata'}

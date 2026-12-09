@@ -87,7 +87,11 @@
         )}>Register equipment</a
       >
     {/if}
-    {#if row.tracking_policy === 'quantity_based'}
+    {#if row.prepared_solution}
+      <a href={resolve('/chemistry/solutions/[id]', { id: row.id })}
+        >Prepared solution</a
+      >
+    {:else if row.tracking_policy === 'quantity_based'}
       <a
         href={resolve(
           `/inventory/move?lot_id=${row.id}&source_id=${row.location_id}`,

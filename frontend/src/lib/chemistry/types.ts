@@ -97,6 +97,7 @@ export type ChemicalLot = Lot &
     unpack_reversed: boolean;
     component_label: string | null;
     can_unpack: boolean;
+    prepared_solution: boolean;
     opened_on: string | null;
     condition: string;
     storage_requirements: string | null;

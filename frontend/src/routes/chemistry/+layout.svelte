@@ -12,8 +12,9 @@
   <nav class="catalogue-nav" aria-label="Chemistry">
     <a
       href={resolve('/chemistry')}
-      aria-current={view === 'products' ? 'page' : undefined}
-      >Chemical catalogue</a
+      aria-current={view === 'products' && page.route.id === '/chemistry'
+        ? 'page'
+        : undefined}>Chemical catalogue</a
     >
     <a
       href={resolve('/chemistry?view=substances')}
@@ -28,6 +29,19 @@
       href={resolve('/chemistry?view=containers')}
       aria-current={view === 'containers' ? 'page' : undefined}
       >Storage containers</a
+    >
+    <a
+      href={resolve('/chemistry/formulations')}
+      aria-current={page.route.id?.startsWith('/chemistry/formulations') ||
+      page.route.id?.startsWith('/chemistry/versions')
+        ? 'location'
+        : undefined}>Formulations</a
+    >
+    <a
+      href={resolve('/chemistry/solutions')}
+      aria-current={page.route.id?.startsWith('/chemistry/solutions')
+        ? 'location'
+        : undefined}>Prepared solutions</a
     >
   </nav>
   {@render children()}
