@@ -70,6 +70,18 @@ The catalogue has no application-level sign-in. Keep the Compose ports on loopba
 
 Individually tracked receipts appear as pending instance registration. The stock screen distinguishes them from available stock. Reports and acquisition costs are described in the [M2 architecture decision](docs/adr/0003-procurement-and-inventory.md).
 
+## Track physical film
+
+Configure a refrigerator or cabinet under **Inventory → Storage locations**. For refrigerator inventory, use the location type `refrigerator` or `fridge`. Add its numbered tray positions and exposed-film pods under **Film → Containers**, and register a compatible camera under **Film → Cameras**.
+
+1. On an outstanding purchase order, use **Scan a product** and scan the manufacturer's barcode or enter it manually. Receive the accepted quantity in retail packages. Individually tracked roll-film SKUs create one physical roll per item in each accepted package.
+2. In the receipt, choose **Place physical rolls**. Open a specific roll and confirm a numbered tray position or direct location. **Film → Refrigerator** includes rolls in the refrigerator's child locations.
+3. From a camera, choose **Select a roll to load**. Scan a product to narrow the results or select a roll by its storage position. Confirm the roll and intended exposure index. Expiration dates guide ordering and the selection stays with the operator.
+4. Finish shooting from the loaded camera or roll, record known exposure details, and choose a numbered pod or other location. The exposed-film queue shows age where known and supports manual processing priority.
+5. Record external development from the roll. Configure binder sleeves under **Film → Negative archive**, then add the roll's archival positions with any known strip and frame ranges. The roll detail retains assignments, storage intervals, lifecycle events and archive positions.
+
+Use **Register existing film** for rolls already on hand. For a pending M2 film lot, open **Review film lot** from Inventory and verify the historical package contents before reconciliation. Upgrade to Alembic `0004` with `docker compose up --build --wait`. See the [M3 architecture decision](docs/adr/0005-film-lifecycle.md) for the inventory model and migration limits.
+
 ## Develop and validate
 
 Install Python 3.14, [uv](https://docs.astral.sh/uv/getting-started/installation/) and Node.js 24 LTS for host-side development. CI uses the commands below and smoke-tests Compose on Linux AMD64 and ARM64. Compose builds the same Dockerfiles on both architectures.
