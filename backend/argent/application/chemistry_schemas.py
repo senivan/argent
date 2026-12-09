@@ -142,6 +142,7 @@ class LotEvent(CatalogueSchema):
 
 
 class LotDetail(LotRead, LotMetadata):
+    prepared_solution: bool
     container_code: str | None
     parent_lot_id: UUID | None
     unpack_id: UUID | None

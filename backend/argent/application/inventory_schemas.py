@@ -230,6 +230,7 @@ class LotRead(CatalogueSchema):
 
 
 class BalanceRead(LotRead):
+    prepared_solution: bool
     balance_unit: str
     pending_individual: bool
     roll_film: bool

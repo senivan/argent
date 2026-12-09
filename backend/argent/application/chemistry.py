@@ -45,6 +45,7 @@ from argent.integrations.inventory import (
     PurchaseOrderItem,
     StorageLocation,
 )
+from argent.integrations.solutions import PreparedSolution
 
 
 def fields(payload, *, exclude=()):
@@ -300,6 +301,7 @@ class Chemistry:
             unpack_reversed=bool(unpack and unpack.reversed_id),
             parent_lot_id=unpack.parent_lot_id if unpack else None,
             component_label=meta.component_label if meta else None,
+            prepared_solution=self.session.get(PreparedSolution, lot_id) is not None,
             can_unpack=lot.unit == PACKAGE
             and bool(spec.form == ChemicalForm.KIT or spec.supplied_quantity),
             events=[LotEvent.model_validate(event) for event in events],
@@ -318,6 +320,10 @@ class Chemistry:
         lot = self._chemical_lot(key)
         lock_products(self.session, {lot.product_id})
         self.session.refresh(lot)
+        if self.session.get(PreparedSolution, key):
+            raise CatalogueConflict(
+                "Use the prepared solution to record its storage and observations."
+            )
         meta = self.session.get(ChemicalLot, lot.id)
         if meta is None:
             meta = ChemicalLot(lot_id=lot.id)

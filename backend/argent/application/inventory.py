@@ -29,8 +29,9 @@ from argent.application.inventory_schemas import (
 from argent.domain.catalogue import FilmFormat, TrackingPolicy
 from argent.domain.film import RollState
 from argent.domain.inventory import MovementType
+from argent.domain.solutions import HOLD_CONDITIONS
 from argent.integrations.catalogue import FilmProduct, Product
-from argent.integrations.chemistry import ChemicalProduct
+from argent.integrations.chemistry import ChemicalContainer, ChemicalLot, ChemicalProduct
 from argent.integrations.film import ContainerOccupancy, Equipment, FilmRoll
 from argent.integrations.inventory import (
     InventoryLot,
@@ -38,6 +39,7 @@ from argent.integrations.inventory import (
     StorageLocation,
     stock_balances,
 )
+from argent.integrations.solutions import PreparedSolution
 
 
 def request_digest(operation: str, payload: RequestIdentity, target: UUID | None = None) -> str:
@@ -175,6 +177,8 @@ class Inventory:
         digest: str | None = None,
     ) -> InventoryMovement:
         """Record a validated change inside the caller's product-locked transaction."""
+        if operation_type != "solution_workflow" and self.session.get(PreparedSolution, lot.id):
+            raise CatalogueConflict("Record this operation on the prepared solution.")
         if lot.tracking_policy == TrackingPolicy.INDIVIDUAL:
             raise CatalogueConflict("This stock is pending individual instance registration.")
         check_unit(payload.quantity, payload.unit, lot.unit, lot.tracking_policy)
@@ -214,6 +218,10 @@ class Inventory:
         digest = request_digest("reversal", payload, movement_id)
         if previous := self._previous(payload.request_id, digest):
             return self.movement(previous.id)
+        if original.operation_type == "solution_workflow":
+            raise CatalogueConflict(
+                "A solution workflow movement cannot be reversed independently."
+            )
         if original.operation_type == "chemistry_unpack":
             raise CatalogueConflict(
                 "Reverse this package registration as one operation in Chemistry."
@@ -355,12 +363,17 @@ class Inventory:
                 projection.c.quantity,
                 projection.c.from_rolls,
                 FilmProduct.format,
+                PreparedSolution.lot_id.is_not(None).label("is_prepared"),
+                sa.and_(ChemicalContainer.active, ChemicalLot.condition.not_in(HOLD_CONDITIONS)),
             )
             .select_from(projection)
             .join(InventoryLot, InventoryLot.id == projection.c.lot_id)
             .join(Product, Product.id == projection.c.product_id)
             .join(StorageLocation, StorageLocation.id == projection.c.location_id)
             .outerjoin(FilmProduct, FilmProduct.product_id == projection.c.product_id)
+            .outerjoin(PreparedSolution, PreparedSolution.lot_id == projection.c.lot_id)
+            .outerjoin(ChemicalLot, ChemicalLot.lot_id == PreparedSolution.lot_id)
+            .outerjoin(ChemicalContainer, ChemicalContainer.id == ChemicalLot.container_id)
         )
         if product_id is not None:
             statement = statement.where(projection.c.product_id == product_id)
@@ -386,11 +399,13 @@ class Inventory:
                 roll_film=film_format not in (None, FilmFormat.SHEET),
                 pending_individual=not from_rolls
                 and lot.tracking_policy == TrackingPolicy.INDIVIDUAL,
+                prepared_solution=is_prepared,
                 available_quantity=quantity
-                if from_rolls or lot.tracking_policy == TrackingPolicy.QUANTITY
+                if (from_rolls or lot.tracking_policy == TrackingPolicy.QUANTITY)
+                and (not is_prepared or (can_use and location.active))
                 else Decimal(0),
             )
-            for lot, name, location, quantity, from_rolls, film_format in rows
+            for lot, name, location, quantity, from_rolls, film_format, is_prepared, can_use in rows
         ], total
 
     def lot(self, lot_id: UUID) -> LotRead:

@@ -2,7 +2,7 @@ from alembic import context
 from sqlalchemy import create_engine, pool
 
 from argent.config import Settings
-from argent.integrations import catalogue, chemistry, film, inventory  # noqa: F401
+from argent.integrations import catalogue, chemistry, film, inventory, solutions  # noqa: F401
 from argent.integrations.postgres import Base, database_url
 from argent.logging import configure_logging
 
