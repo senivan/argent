@@ -95,6 +95,15 @@ Manufacturer SDS and technical URLs are recorded separately from operator notes.
 
 Update the application with `docker compose up --build --wait` to apply Alembic revision `0005`. Existing balances carry forward through the migration. See the [M4.1 architecture decision](docs/adr/0006-chemical-catalogue-and-inventory.md) and [verification results](docs/verification/m4.1/README.md).
 
+## Prepare and track working solutions
+
+1. Under **Chemistry → Formulations**, create a formulation and publish a version. Choose a measured, quantity-tracked chemistry SKU for the output and specify the ingredient order, reference batch size and sources. A published version stays fixed for the preparations that reference it.
+2. Open the version and calculate the intended quantities for your batch size. For final-volume preparation, the calculator displays the top-up target. Record the actual quantity withdrawn and the measured or reported yield separately.
+3. Select the actual ingredient lots and an empty chemistry container, then confirm the preparation. The ingredient withdrawals and prepared lot commit together.
+4. Open **Chemistry → Prepared solutions** to inspect provenance, record use, transfer bottles, replenish or dispose. Processing capacity is a separate estimate based on a recorded definition and source.
+
+Run `docker compose up --build --wait` to apply Alembic revision `0006`. See the [M4.2 architecture decision](docs/adr/0007-formulations-and-working-solutions.md) and [verification results](docs/verification/m4.2/README.md).
+
 ## Develop and validate
 
 Install Python 3.14, [uv](https://docs.astral.sh/uv/getting-started/installation/) and Node.js 24 LTS for host-side development. CI uses the commands below and smoke-tests Compose on Linux AMD64 and ARM64. Compose builds the same Dockerfiles on both architectures.
