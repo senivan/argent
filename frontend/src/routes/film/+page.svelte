@@ -250,7 +250,7 @@
 {/if}
 
 <FilterBar>
-  {#each ['lot_id', 'product_id', 'container_id', 'project_id', 'camera_id', 'available'] as key (key)}
+  {#each ['lot_id', 'product_id', 'project_id', 'camera_id', 'available'] as key (key)}
     {#if data.filters[key]}<input
         type="hidden"
         name={key}
@@ -291,6 +291,21 @@
         >{/each}
     </select></label
   >
+  {#if data.containers.length}
+    <label
+      >Numbered storage position
+      <select name="container_id" value={data.filters.container_id ?? ''}>
+        <option value="">All containers</option>
+        {#each data.containers as item (item.id)}
+          <option value={item.id}
+            >{item.code} · {data.locations.find(
+              (location) => location.id === item.location_id,
+            )?.code ?? 'Unknown location'}</option
+          >
+        {/each}
+      </select>
+    </label>
+  {/if}
 </FilterBar>
 
 {#if Object.keys(data.filters).some((key) => !['limit', 'offset', 'queue', 'refrigerator', 'compatible_camera_id'].includes(key))}

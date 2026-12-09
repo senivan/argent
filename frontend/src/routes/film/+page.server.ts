@@ -2,7 +2,7 @@ import { resolve } from '$app/paths';
 import { redirect } from '@sveltejs/kit';
 import type { Page } from '$lib/catalogue';
 import type { Location } from '$lib/operations';
-import type { Project, Roll, RollDetail } from '$lib/film/types';
+import type { Container, Project, Roll, RollDetail } from '$lib/film/types';
 import {
   argentApi,
   cataloguePageError,
@@ -42,21 +42,24 @@ export const load: PageServerLoad = async ({ fetch, url }) => {
   if (view === 'queue') query.set('queue', 'true');
   if (view === 'fridge') query.set('refrigerator', 'true');
   try {
-    const [rolls, locations, products, projects] = await Promise.all([
-      argentApi<Page<Roll>>(fetch, `/film/rolls?${query}`),
-      allRecords<Location>(fetch, '/inventory/locations'),
-      url.searchParams.has('register')
-        ? filmProducts(fetch)
-        : Promise.resolve([]),
-      url.searchParams.has('register')
-        ? allRecords<Project>(fetch, '/film/projects')
-        : [],
-    ]);
+    const [rolls, locations, products, projects, containers] =
+      await Promise.all([
+        argentApi<Page<Roll>>(fetch, `/film/rolls?${query}`),
+        allRecords<Location>(fetch, '/inventory/locations'),
+        url.searchParams.has('register')
+          ? filmProducts(fetch)
+          : Promise.resolve([]),
+        url.searchParams.has('register')
+          ? allRecords<Project>(fetch, '/film/projects')
+          : [],
+        allRecords<Container>(fetch, '/film/containers'),
+      ]);
     return {
       rolls,
       locations,
       products,
       projects,
+      containers,
       view,
       camera,
       filters: Object.fromEntries(query),
