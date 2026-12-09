@@ -333,7 +333,16 @@
                 >{/if}
             </div>
             {#if item.lot_id}
-              {#if item.film_roll_count}
+              {#if item.chemical_stock}
+                <a
+                  class="ui-button"
+                  data-variant="secondary"
+                  href={resolve('/chemistry/[resource]/[id]', {
+                    resource: 'lots',
+                    id: item.lot_id,
+                  })}>Open chemical lot</a
+                >
+              {:else if item.film_roll_count}
                 <a
                   class="ui-button"
                   data-variant="secondary"

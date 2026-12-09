@@ -82,6 +82,13 @@
       path: '/inventory',
       icon: Boxes,
     },
+    {
+      label: 'Chemistry',
+      short: 'Chemistry',
+      href: resolve('/chemistry'),
+      path: '/chemistry',
+      icon: FlaskConical,
+    },
   ];
   const film = {
     label: 'Film laboratory',

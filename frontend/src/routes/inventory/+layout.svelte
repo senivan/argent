@@ -25,6 +25,7 @@
         ? 'page'
         : undefined}>Movement history</a
     >
+    <a href={resolve('/chemistry?view=stock')}>Chemical stock</a>
   </nav>
   {@render children()}
 </div>

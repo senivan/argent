@@ -13,6 +13,8 @@ export const load: PageServerLoad = async ({ fetch, url }) => {
     order: isUuid(orderId) ? orderId : null,
     stock: url.searchParams.get('target') === 'stock',
     film: url.searchParams.get('target') === 'film',
+    chemistry: url.searchParams.get('target') === 'chemistry',
+    chemicalStock: url.searchParams.get('target') === 'chemistry-stock',
     camera: isUuid(camera) ? camera : null,
   };
   const barcode = url.searchParams.get('barcode')?.trim() ?? '';
@@ -28,7 +30,7 @@ export const load: PageServerLoad = async ({ fetch, url }) => {
   try {
     result = await catalogueApi<BarcodeLookup>(
       fetch,
-      `barcodes/${barcode}?suggest=${!target.order && !target.stock && !target.film}`,
+      `barcodes/${barcode}?suggest=${!target.order && !target.stock && !target.film && !target.chemistry && !target.chemicalStock}`,
     );
   } catch (cause) {
     if (cause instanceof CatalogueApiError)
@@ -46,6 +48,21 @@ export const load: PageServerLoad = async ({ fetch, url }) => {
     }
     if (target.stock) {
       redirect(303, resolve(`/inventory?product_id=${result.product.id}`));
+    }
+    if (target.chemicalStock) {
+      redirect(
+        303,
+        resolve(`/chemistry?view=stock&product_id=${result.product.id}`),
+      );
+    }
+    if (target.chemistry) {
+      redirect(
+        303,
+        resolve('/chemistry/[resource]/[id]', {
+          resource: 'products',
+          id: result.product.id,
+        }),
+      );
     }
     if (target.film) {
       const query = new URLSearchParams({

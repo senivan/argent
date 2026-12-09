@@ -84,6 +84,7 @@ export type Receipt = {
     id: string;
     lot_id: string | null;
     film_roll_count: number;
+    chemical_stock: boolean;
     order_item_id: string;
     received_quantity: string;
     accepted_quantity: string;
