@@ -82,6 +82,19 @@ Configure a refrigerator or cabinet under **Inventory → Storage locations**. F
 
 Use **Register existing film** for rolls already on hand. For a pending M2 film lot, open **Review film lot** from Inventory and verify the historical package contents before reconciliation. Upgrade to Alembic `0004` with `docker compose up --build --wait`. See the [M3 architecture decision](docs/adr/0005-film-lifecycle.md) for the inventory model and migration limits.
 
+## Track photographic chemistry
+
+Open **Chemistry** from the sidebar or **Chemical stock** from Inventory on mobile. Use **Specify a catalogue product** to attach chemical metadata to an existing quantity-tracked SKU. Set the SKU unit to `package` for kits and concentrates sold by the bottle. Use `g`, `kg`, `mL` or `L` for directly measured stock. Register each kit component as its own measured SKU and enter the quantity in one retail package.
+
+1. Purchase and receive the commercial SKU through Procurement. The receipt links to the chemical lot.
+2. Open the lot and select **Register package contents**. Confirm the number of whole packages and their storage location. Each physical component gets its own measured inventory lot and retains a link to the parent purchase lot.
+3. Register a reusable container with a handwritten identifier under **Storage containers**. On a measured lot, record its opening date, manufacturer batch, condition, and container where known. The whole lot must be at that container's location.
+4. Use **Transfer, consume or adjust** on the lot to record stock movements. Use existing movement history to correct ordinary entries. To undo an unopened and otherwise untouched package registration, use the grouped reversal on a component lot.
+
+Manufacturer SDS and technical URLs are recorded separately from operator notes. Optional composition claims require a published source. Both chemistry views reuse the catalogue barcode scanner. Phone camera access has the same [HTTPS requirements](#scan-with-a-camera) as the catalogue scanner.
+
+Update the application with `docker compose up --build --wait` to apply Alembic revision `0005`. Existing balances carry forward through the migration. See the [M4.1 architecture decision](docs/adr/0006-chemical-catalogue-and-inventory.md) and [verification results](docs/verification/m4.1/README.md).
+
 ## Develop and validate
 
 Install Python 3.14, [uv](https://docs.astral.sh/uv/getting-started/installation/) and Node.js 24 LTS for host-side development. CI uses the commands below and smoke-tests Compose on Linux AMD64 and ARM64. Compose builds the same Dockerfiles on both architectures.
