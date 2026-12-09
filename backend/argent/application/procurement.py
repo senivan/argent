@@ -12,6 +12,7 @@ from argent.application.catalogue import (
     CatalogueInvalid,
     CatalogueNotFound,
 )
+from argent.application.film_instances import add_lot_rolls
 from argent.application.inventory import Inventory, check_unit, lock_products, request_digest
 from argent.application.inventory_schemas import (
     ExpenditureRow,
@@ -26,6 +27,7 @@ from argent.application.inventory_schemas import (
 from argent.domain.catalogue import TrackingPolicy
 from argent.domain.inventory import MovementType, OrderStatus, PaymentStatus
 from argent.integrations.catalogue import Product, ProductCategory, Supplier
+from argent.integrations.film import FilmRoll
 from argent.integrations.inventory import (
     GoodsReceipt,
     GoodsReceiptItem,
@@ -239,6 +241,15 @@ class Procurement:
                 actor=receipt.actor,
             )
         )
+        add_lot_rolls(
+            self.session,
+            lot,
+            entry.destination_id,
+            receipt.received_at,
+            receipt.actor,
+            "goods_receipt",
+            receipt.id,
+        )
 
     def orders(
         self,
@@ -318,6 +329,13 @@ class Procurement:
                 )
             ).all()
         )
+        roll_counts = dict(
+            self.session.execute(
+                sa.select(FilmRoll.lot_id, sa.func.count())
+                .where(FilmRoll.lot_id.in_(lots.values()))
+                .group_by(FilmRoll.lot_id)
+            ).all()
+        )
         return ReceiptRead(
             id=receipt.id,
             order_id=receipt.order_id,
@@ -328,10 +346,11 @@ class Procurement:
             items=[
                 ReceiptLineRead(
                     lot_id=lots.get(item.id),
+                    film_roll_count=roll_counts.get(lots.get(item.id), 0),
                     **{
                         field: getattr(item, field)
                         for field in ReceiptLineRead.model_fields
-                        if field != "lot_id"
+                        if field not in ("lot_id", "film_roll_count")
                     },
                 )
                 for item in receipt.items

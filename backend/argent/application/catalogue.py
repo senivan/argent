@@ -26,6 +26,7 @@ from argent.integrations.catalogue import (
     ProductIdentifier,
     SupplierProduct,
 )
+from argent.integrations.film import FilmRoll
 from argent.integrations.inventory import InventoryLot, PurchaseOrderItem
 from argent.integrations.postgres import Base
 
@@ -90,20 +91,29 @@ class Catalogue:
 
     def save_product(self, payload: ProductInput, product_id: UUID | None = None) -> Product:
         product = self._lock_product(product_id) if product_id else Product()
-        if product_id and (product.unit, product.tracking_policy) != (
-            payload.unit,
-            payload.tracking_policy,
-        ):
-            referenced = self.session.scalar(
-                select(
-                    exists().where(PurchaseOrderItem.product_id == product_id)
-                    | exists().where(InventoryLot.product_id == product_id)
-                )
+        if product_id:
+            previous_film, next_film = product.film, payload.film
+            packaging_changed = previous_film is not None and (
+                next_film is None
+                or (previous_film.film_stock_id, previous_film.format, previous_film.package_count)
+                != (next_film.film_stock_id, next_film.format, next_film.package_count)
             )
-            if referenced:
-                raise CatalogueConflict(
-                    "Unit and tracking policy are fixed once a product has an order or lot."
+            unit_changed = (product.unit, product.tracking_policy) != (
+                payload.unit,
+                payload.tracking_policy,
+            )
+            if unit_changed or packaging_changed:
+                referenced = self.session.scalar(
+                    select(
+                        exists().where(PurchaseOrderItem.product_id == product_id)
+                        | exists().where(InventoryLot.product_id == product_id)
+                        | exists().where(FilmRoll.product_id == product_id)
+                    )
                 )
+                if referenced:
+                    raise CatalogueConflict(
+                        "Stock or orders already reference these product specifications."
+                    )
         if product_id and product.manufacturer_id != payload.manufacturer_id:
             if any(item.kind == IdentifierType.MANUFACTURER_SKU for item in product.identifiers):
                 raise CatalogueConflict(
@@ -307,7 +317,7 @@ class Catalogue:
                 manufacturer_id=manufacturer.id,
                 manufacturer_sku=film.manufacturer_sku,
                 name=suggestion.name,
-                unit="roll",
+                unit="package" if film.package_count > 1 else "roll",
                 tracking_policy=TrackingPolicy.INDIVIDUAL,
                 film=FilmProductInput(
                     film_stock_id=stock.id,

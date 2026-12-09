@@ -14,6 +14,7 @@ from argent.application.catalogue import (
     CatalogueInvalid,
     CatalogueNotFound,
 )
+from argent.application.film_instances import add_lot_rolls
 from argent.application.inventory_schemas import (
     BalanceRead,
     LocationInput,
@@ -24,9 +25,11 @@ from argent.application.inventory_schemas import (
     RequestIdentity,
     ReversalCreate,
 )
-from argent.domain.catalogue import TrackingPolicy
+from argent.domain.catalogue import FilmFormat, TrackingPolicy
+from argent.domain.film import RollState
 from argent.domain.inventory import MovementType
-from argent.integrations.catalogue import Product
+from argent.integrations.catalogue import FilmProduct, Product
+from argent.integrations.film import ContainerOccupancy, Equipment, FilmRoll
 from argent.integrations.inventory import (
     InventoryLot,
     InventoryMovement,
@@ -135,6 +138,15 @@ class Inventory:
                 request_digest=digest,
             )
         )
+        add_lot_rolls(
+            self.session,
+            lot,
+            destination.id,
+            datetime.now(UTC),
+            payload.actor,
+            "registration",
+            lot.id,
+        )
         self.session.commit()
         return self.lot(lot.id)
 
@@ -188,6 +200,10 @@ class Inventory:
             raise CatalogueConflict("This movement cannot be reversed again.")
 
         lot = self.catalogue.get(InventoryLot, original.lot_id)
+        if self.session.scalar(sa.select(FilmRoll.id).where(FilmRoll.lot_id == lot.id).limit(1)):
+            raise CatalogueConflict("Correct the individual film records for a materialized lot.")
+        if self.session.scalar(sa.select(Equipment.id).where(Equipment.lot_id == lot.id).limit(1)):
+            raise CatalogueConflict("This lot has individually registered equipment.")
         self._check_stock(lot, original.quantity, original.destination_id, original.source_id)
         reversal = InventoryMovement(
             product_id=original.product_id,
@@ -250,17 +266,59 @@ class Inventory:
     def balances(
         self, product_id: UUID | None, location_id: UUID | None, limit: int, offset: int
     ) -> tuple[list[BalanceRead], int]:
+        materialized = sa.select(FilmRoll.id).where(FilmRoll.lot_id == stock_balances.c.lot_id)
+        registered_equipment = (
+            sa.select(sa.func.count())
+            .select_from(Equipment)
+            .where(Equipment.lot_id == stock_balances.c.lot_id)
+            .scalar_subquery()
+        )
+        pending_quantity = stock_balances.c.quantity - registered_equipment
+        ledger = sa.select(
+            stock_balances.c.product_id,
+            stock_balances.c.lot_id,
+            stock_balances.c.location_id,
+            pending_quantity.label("quantity"),
+            sa.literal(False).label("from_rolls"),
+        ).where(~materialized.exists(), pending_quantity != 0)
+        physical = (
+            sa.select(
+                FilmRoll.product_id,
+                FilmRoll.lot_id,
+                ContainerOccupancy.location_id,
+                sa.cast(sa.func.count(), sa.Numeric(18, 6)).label("quantity"),
+                sa.literal(True).label("from_rolls"),
+            )
+            .join(ContainerOccupancy, ContainerOccupancy.roll_id == FilmRoll.id)
+            .join(StorageLocation, StorageLocation.id == ContainerOccupancy.location_id)
+            .where(
+                FilmRoll.lot_id.is_not(None),
+                FilmRoll.state == RollState.UNEXPOSED,
+                ContainerOccupancy.removed_at.is_(None),
+                StorageLocation.active.is_(True),
+            )
+            .group_by(FilmRoll.product_id, FilmRoll.lot_id, ContainerOccupancy.location_id)
+        )
+        projection = ledger.union_all(physical).subquery()
         statement = (
-            sa.select(InventoryLot, Product.name, StorageLocation, stock_balances.c.quantity)
-            .select_from(stock_balances)
-            .join(InventoryLot, InventoryLot.id == stock_balances.c.lot_id)
-            .join(Product, Product.id == stock_balances.c.product_id)
-            .join(StorageLocation, StorageLocation.id == stock_balances.c.location_id)
+            sa.select(
+                InventoryLot,
+                Product.name,
+                StorageLocation,
+                projection.c.quantity,
+                projection.c.from_rolls,
+                FilmProduct.format,
+            )
+            .select_from(projection)
+            .join(InventoryLot, InventoryLot.id == projection.c.lot_id)
+            .join(Product, Product.id == projection.c.product_id)
+            .join(StorageLocation, StorageLocation.id == projection.c.location_id)
+            .outerjoin(FilmProduct, FilmProduct.product_id == projection.c.product_id)
         )
         if product_id is not None:
-            statement = statement.where(stock_balances.c.product_id == product_id)
+            statement = statement.where(projection.c.product_id == product_id)
         if location_id is not None:
-            statement = statement.where(stock_balances.c.location_id == location_id)
+            statement = statement.where(projection.c.location_id == location_id)
         rows, total = self._page(
             statement, [Product.name, InventoryLot.id, StorageLocation.code], limit, offset
         )
@@ -271,11 +329,15 @@ class Inventory:
                 location_code=location.code,
                 location_name=location.name,
                 quantity=quantity,
+                balance_unit="roll" if from_rolls else lot.unit,
+                roll_film=film_format not in (None, FilmFormat.SHEET),
+                pending_individual=not from_rolls
+                and lot.tracking_policy == TrackingPolicy.INDIVIDUAL,
                 available_quantity=quantity
-                if lot.tracking_policy == TrackingPolicy.QUANTITY
+                if from_rolls or lot.tracking_policy == TrackingPolicy.QUANTITY
                 else Decimal(0),
             )
-            for lot, name, location, quantity in rows
+            for lot, name, location, quantity, from_rolls, film_format in rows
         ], total
 
     def lot(self, lot_id: UUID) -> LotRead:

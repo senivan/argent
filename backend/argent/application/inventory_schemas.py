@@ -119,6 +119,7 @@ class ReceiptCreate(RequestIdentity):
 
 
 class ReceiptLineRead(CatalogueSchema):
+    film_roll_count: int = 0
     id: UUID
     order_item_id: UUID
     received_quantity: Decimal
@@ -228,6 +229,9 @@ class LotRead(CatalogueSchema):
 
 
 class BalanceRead(LotRead):
+    balance_unit: str
+    pending_individual: bool
+    roll_film: bool
     location_id: UUID
     location_code: str
     location_name: str
