@@ -187,3 +187,13 @@ See the [M0 architecture decision](docs/adr/0001-m0-foundation.md) for the devel
 Open **Chemistry → Development recipes** to create an identity and draft ordered processing steps. Apply version metadata and ordered builder steps before saving the draft document. Advanced source, agitation, compatibility and equipment fields are editable in the typed JSON document. Publish to freeze the process, or copy a version into a new draft. Lifecycle changes retain prior content.
 
 Run `docker compose up --build --wait` to apply migration `0007`. See [ADR 0008](docs/adr/0008-development-recipes.md) for publication rules and current limitations.
+
+## Execute a development batch
+
+Open **Chemistry → Development batches**, select a published recipe and exposed rolls, choose a tank, and assign actual prepared solutions by step. Record known tank constraints with their source. Confirm manual review of unknown compatibility before planning and starting.
+
+Start and complete each step explicitly. Starting a step confirms its selected physical solution usage. Reusable chemistry records processing usage. One-shot mode consumes the entire remaining solution. Record temperatures, agitation, deviations and observations as they occur. Reloading restores persisted execution history and elapsed time.
+
+After recording all step completions, choose the actual outcome and confirm finalisation. A confirmed developed outcome updates the participating rolls. Aborting preserves usage already recorded. Roll detail links to batch history.
+
+Apply migration `0008` with `docker compose up --build --wait`. See [ADR 0009](docs/adr/0009-development-batch-execution.md) and [M4.4 verification](docs/verification/m4.4/README.md).
