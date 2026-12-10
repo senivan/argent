@@ -68,6 +68,9 @@
         : resolve('/film')}>Film rolls</a
     >{/snippet}
 </PageHeader>
+<a href={resolve(`/chemistry/batches?roll_id=${roll.id}`)}
+  >Development batch history</a
+>
 {#if confirmation}<Notice tone="success" announce>{confirmation}</Notice>{/if}
 {#if form?.error}<Notice tone="danger" announce>{form.error}</Notice>{/if}
 <div class="inline-actions">

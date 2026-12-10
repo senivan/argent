@@ -44,6 +44,7 @@
         : undefined}>Prepared solutions</a
     >
     <a href={resolve('/chemistry/recipes')}>Development recipes</a>
+    <a href={resolve('/chemistry/batches')}>Development batches</a>
   </nav>
   {@render children()}
 </div>
