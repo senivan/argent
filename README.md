@@ -181,3 +181,9 @@ docker compose exec backend alembic check
 For future schema changes, register the new ORM models in `backend/migrations/env.py` so their metadata is visible to Alembic. Generate revisions on the host against a PostgreSQL development database with `uv run alembic revision --autogenerate -m "describe the change"` from `backend/`. Review and test each revision before applying it.
 
 See the [M0 architecture decision](docs/adr/0001-m0-foundation.md) for the development foundation and the [M1 catalogue decision](docs/adr/0002-product-catalogue.md) for identifier rules and API behaviour.
+
+## Development recipe library
+
+Open **Chemistry → Development recipes** to create an identity and draft ordered processing steps. Apply version metadata and ordered builder steps before saving the draft document. Advanced source, agitation, compatibility and equipment fields are editable in the typed JSON document. Publish to freeze the process, or copy a version into a new draft. Lifecycle changes retain prior content.
+
+Run `docker compose up --build --wait` to apply migration `0007`. See [ADR 0008](docs/adr/0008-development-recipes.md) for publication rules and current limitations.
