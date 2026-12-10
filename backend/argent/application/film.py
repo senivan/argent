@@ -31,6 +31,7 @@ from argent.application.film_schemas import (
 from argent.application.inventory import Inventory, lock_products, request_digest
 from argent.domain.catalogue import FilmFormat, TrackingPolicy
 from argent.domain.film import EXPOSED, FRESH, TERMINAL, EquipmentStatus, RollState
+from argent.integrations.batches import BatchRoll
 from argent.integrations.catalogue import FilmProduct, FilmStock, Product
 from argent.integrations.film import (
     ArchiveBinder,
@@ -237,6 +238,17 @@ class Film:
         self._event(roll, old, at, payload.actor, payload.action, payload.request_id, note)
         self._save_request(payload.request_id, digest, [roll_id])
         return self.detail(roll_id)
+
+    def complete_batch(self, roll_id: UUID, operation_id: UUID, actor: str, notes: str) -> None:
+        roll = self.session.get(FilmRoll, roll_id, with_for_update=True)
+        if roll is None:
+            raise CatalogueNotFound("Film roll not found.")
+        self._require(roll, EXPOSED)
+        at = datetime.now(UTC)
+        previous = roll.state
+        self._close_placement(roll.id, at)
+        roll.state = RollState.DEVELOPED
+        self._event(roll, previous, at, actor, "development_batch", operation_id, notes)
 
     @staticmethod
     def _require(roll: FilmRoll, allowed: set[RollState]) -> None:
@@ -792,6 +804,11 @@ class Film:
                 for item, location_code, container_code in storage
             ],
             events=list_records(FilmLifecycleEvent, EventRead, FilmLifecycleEvent.occurred_at),
+            development_batch_ids=list(
+                self.session.scalars(
+                    sa.select(BatchRoll.batch_id).where(BatchRoll.roll_id == roll_id)
+                )
+            ),
             development=list_records(
                 ExternalDevelopment, DevelopmentRead, ExternalDevelopment.developed_on
             ),

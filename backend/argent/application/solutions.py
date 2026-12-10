@@ -476,7 +476,7 @@ class Solutions:
             )
         )
 
-    def operate(self, key: UUID, payload: Operation) -> SolutionDetail:
+    def operate(self, key: UUID, payload: Operation, *, commit: bool = True) -> SolutionDetail:
         self._request(payload.request_id)
         digest = request_digest("solution_operation", payload, key)
         previous = self.session.get(SolutionEvent, payload.request_id)
@@ -577,7 +577,10 @@ class Solutions:
                     self._release_empty(lot, meta)
                 event.update(quantity=amount, reason=payload.reason)
         self._event(payload.request_id, key, UseAction(payload.action), payload.actor, **event)
-        self.session.commit()
+        if commit:
+            self.session.commit()
+        else:
+            self.session.flush()
         return self.detail(key)
 
     def _replenish(self, lot, container, current, replenisher, payload):

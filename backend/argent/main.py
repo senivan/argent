@@ -4,6 +4,7 @@ from functools import partial
 
 from fastapi import FastAPI
 
+from argent.api.batches import router as batches_router
 from argent.api.catalogue import router as catalogue_router
 from argent.api.chemistry import router as chemistry_router
 from argent.api.film import router as film_router
@@ -39,4 +40,5 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(chemistry_router)
     app.include_router(solutions_router)
     app.include_router(recipes_router)
+    app.include_router(batches_router)
     return app

@@ -346,6 +346,7 @@ class RollRead(Occupant):
 
 
 class RollDetail(RollRead):
+    development_batch_ids: list[UUID] = []
     assignments: list[AssignmentRead]
     exposures: list[ExposureRead]
     storage: list[StorageRead]
