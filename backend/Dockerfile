@@ -13,7 +13,7 @@ COPY argent ./argent
 COPY alembic.ini ./
 COPY migrations ./migrations
 
-RUN useradd --system argent
+RUN useradd --system argent && mkdir /var/lib/argent-staging && chown argent /var/lib/argent-staging
 USER argent
 EXPOSE 8000
 CMD ["uvicorn", "argent.main:create_app", "--factory", "--host", "0.0.0.0", "--no-access-log"]

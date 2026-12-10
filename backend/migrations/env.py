@@ -1,8 +1,18 @@
+# ruff: noqa: F401
 from alembic import context
 from sqlalchemy import create_engine, pool
 
 from argent.config import Settings
-from argent.integrations import batches, catalogue, chemistry, film, inventory, recipes, solutions  # noqa: F401
+from argent.integrations import (
+    batches,
+    catalogue,
+    chemistry,
+    film,
+    inventory,
+    media,
+    recipes,
+    solutions,
+)
 from argent.integrations.postgres import Base, database_url
 from argent.logging import configure_logging
 

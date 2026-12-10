@@ -1,6 +1,6 @@
 from typing import Literal
 
-from pydantic import Field, SecretStr, field_validator
+from pydantic import Field, HttpUrl, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -13,6 +13,31 @@ class Settings(BaseSettings):
     db_user: str = "argent"
     db_password: SecretStr
     barcode_upcitemdb_enabled: bool = False
+    immich_url: HttpUrl | None = None
+    immich_api_key: SecretStr | None = Field(default=None, validation_alias="IMMICH_API_KEY")
+    media_token: SecretStr | None = None
+    media_staging_dir: str = "/tmp/argent-media-staging"
+    media_max_upload_bytes: int = Field(default=536870912, gt=0)
+
+    @field_validator("immich_url", mode="before")
+    @classmethod
+    def empty_immich_url(cls, value):
+        return value or None
+
+    @field_validator("immich_url")
+    @classmethod
+    def canonical_immich_url(cls, value):
+        if value and (
+            value.username
+            or value.password
+            or value.query
+            or value.fragment
+            or value.path not in ("", "/")
+        ):
+            raise ValueError(
+                "Use the canonical Immich server origin without credentials or an API path."
+            )
+        return value
 
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = "INFO"
 

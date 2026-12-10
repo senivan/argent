@@ -9,6 +9,7 @@ from argent.api.catalogue import router as catalogue_router
 from argent.api.chemistry import router as chemistry_router
 from argent.api.film import router as film_router
 from argent.api.health import health_router
+from argent.api.media import router as media_router
 from argent.api.operations import inventory, procurement
 from argent.api.recipes import router as recipes_router
 from argent.api.solutions import router as solutions_router
@@ -31,6 +32,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app = FastAPI(title="Argent", lifespan=lifespan)
     app.state.database_engine = engine
+    app.state.settings = settings
     app.state.barcode_upcitemdb_enabled = settings.barcode_upcitemdb_enabled
     app.include_router(health_router(partial(postgres_is_ready, engine)))
     app.include_router(catalogue_router)
@@ -41,4 +43,5 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(solutions_router)
     app.include_router(recipes_router)
     app.include_router(batches_router)
+    app.include_router(media_router)
     return app
