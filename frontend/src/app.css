@@ -896,3 +896,84 @@ label:has(> input:is([type='checkbox'], [type='radio'])) {
     padding-inline: 0;
   }
 }
+
+.nav-module summary {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  min-height: 2.5rem;
+  padding: var(--s2);
+  cursor: pointer;
+  border-radius: var(--radius);
+}
+.nav-module summary:hover {
+  background: var(--hover);
+}
+.nav-module summary.active {
+  color: var(--accent-text);
+  font-weight: 600;
+}
+.nav-module summary::after {
+  content: '+';
+  margin-inline-start: auto;
+}
+.nav-module[open] > summary::after {
+  content: '−';
+}
+.nav-children {
+  padding-inline-start: var(--s4);
+}
+.rail .nav-children,
+.rail .nav-module summary span,
+.rail .nav-module summary::after {
+  display: none;
+}
+.rail .nav-module summary {
+  justify-content: center;
+}
+.all-navigation {
+  display: grid;
+  gap: var(--s4);
+}
+.all-navigation a {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  min-height: 2.75rem;
+  padding: var(--s2);
+  text-decoration: none;
+}
+.all-navigation a[aria-current] {
+  background: var(--selected);
+  color: var(--accent-text);
+}
+.all-navigation h4 {
+  margin: var(--s3) 0 var(--s1);
+  color: var(--text-secondary);
+}
+.mobile-menu-button {
+  display: none;
+}
+@media (max-width: 47.999rem) {
+  .mobile-menu-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    padding: var(--s2);
+    border: 0;
+    border-radius: var(--radius);
+    background: transparent;
+    color: var(--text);
+  }
+}
+@media (max-width: 23.999rem) {
+  .theme-control label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
