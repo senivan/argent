@@ -9,6 +9,7 @@ from argent.api.chemistry import router as chemistry_router
 from argent.api.film import router as film_router
 from argent.api.health import health_router
 from argent.api.operations import inventory, procurement
+from argent.api.recipes import router as recipes_router
 from argent.api.solutions import router as solutions_router
 from argent.config import Settings
 from argent.integrations.postgres import create_database_engine, postgres_is_ready
@@ -37,4 +38,5 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(film_router)
     app.include_router(chemistry_router)
     app.include_router(solutions_router)
+    app.include_router(recipes_router)
     return app
