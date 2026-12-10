@@ -68,6 +68,7 @@
         : resolve('/film')}>Film rolls</a
     >{/snippet}
 </PageHeader>
+<a href={resolve(`/photography?roll=${roll.id}`)}>Frame contact sheet</a>
 <a href={resolve(`/chemistry/batches?roll_id=${roll.id}`)}
   >Development batch history</a
 >
