@@ -7,6 +7,11 @@ x-backend: &backend
     ARGENT_DB_USER: ${ARGENT_DB_USER:-argent}
     ARGENT_DB_PASSWORD: ${ARGENT_DB_PASSWORD:?Set ARGENT_DB_PASSWORD in .env}
     ARGENT_LOG_LEVEL: ${ARGENT_LOG_LEVEL:-INFO}
+    ARGENT_IMMICH_URL: ${ARGENT_IMMICH_URL:-}
+    IMMICH_API_KEY: ${IMMICH_API_KEY:-}
+    ARGENT_MEDIA_TOKEN: ${ARGENT_MEDIA_TOKEN:-}
+    ARGENT_MEDIA_STAGING_DIR: /var/lib/argent-staging
+    ARGENT_MEDIA_MAX_UPLOAD_BYTES: ${ARGENT_MEDIA_MAX_UPLOAD_BYTES:-536870912}
     ARGENT_BARCODE_UPCITEMDB_ENABLED: ${ARGENT_BARCODE_UPCITEMDB_ENABLED:-false}
 
 services:
@@ -33,6 +38,8 @@ services:
 
   backend:
     <<: *backend
+    volumes:
+      - media_staging:/var/lib/argent-staging
     depends_on:
       db:
         condition: service_healthy
@@ -54,6 +61,9 @@ services:
     build: ./frontend
     environment:
       ARGENT_API_BASE_URL: http://backend:8000
+      ARGENT_MEDIA_TOKEN: ${ARGENT_MEDIA_TOKEN:-}
+      ARGENT_MEDIA_PASSWORD: ${ARGENT_MEDIA_PASSWORD:-}
+      BODY_SIZE_LIMIT: ${ARGENT_MEDIA_MAX_UPLOAD_BYTES:-536870912}
       ORIGIN: ${ORIGIN:-http://127.0.0.1:${ARGENT_WEB_PORT:-5173}}
     depends_on:
       backend:
@@ -72,3 +82,4 @@ services:
 
 volumes:
   postgres_data:
+  media_staging:

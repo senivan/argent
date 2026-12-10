@@ -197,3 +197,17 @@ Start and complete each step explicitly. Starting a step confirms its selected p
 After recording all step completions, choose the actual outcome and confirm finalisation. A confirmed developed outcome updates the participating rolls. Aborting preserves usage already recorded. Roll detail links to batch history.
 
 Apply migration `0008` with `docker compose up --build --wait`. See [ADR 0009](docs/adr/0009-development-batch-execution.md) and [M4.4 verification](docs/verification/m4.4/README.md).
+
+## Frames and Immich
+
+Open a roll's **Frame contact sheet** to register known positions such as `12A` or a strip position. Frame detail supports existing Immich asset association, role selection, provenance and original ingestion.
+
+Configure `ARGENT_IMMICH_URL`, `IMMICH_API_KEY`, `ARGENT_MEDIA_TOKEN` and `ARGENT_MEDIA_PASSWORD` in `.env`. The URL is the canonical server origin without `/api`. Use independently generated random values for the media token and operator password. The password signs into `/photography/login`. The bearer token stays between servers and the Immich key stays in the backend.
+
+The adapter verifies Immich v3.4.2. The key requires `user.read`, `asset.read`, `asset.view` and, for uploads, `asset.upload`. Diagnostics are linked from the contact sheet. Run `docker compose up --build --wait` to apply migration `0009` and recreate services after configuration changes.
+
+Pending and failed originals remain in `media_staging` until checksum verification succeeds. Preserve this volume across upgrades and avoid `down --volumes` while ingestion is pending or failed. Retry from frame detail. Uploading requires explicitly reported file creation and modification timestamps.
+
+Detaching an Argent association retains the Immich asset. Preview requests recheck upstream access. Keep earlier application modules within their documented private development boundary until application-wide authentication is configured.
+
+See [ADR 0010](docs/adr/0010-photographic-frames-and-immich.md) and [verification results](docs/verification/m5.1/README.md) for contract sources and limitations.
